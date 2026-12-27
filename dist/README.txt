@@ -26,10 +26,12 @@ It works in new games and in existing saves.
 
 Size
 ----
-Scale in BioshockLuggageSize.ini, 0.5 by default. It only makes suitcases smaller: a saved game keeps the
-size they had when it was saved, so a larger value shows in levels you have not visited yet.
+Scale in BioshockLuggageSize.ini, 0.5 by default. A new value applies the next time you start the game and
+load a save or enter a level, also to suitcases that a save stored at another size. 1.0 is the game's own
+size.
 
 Remove
 ------
 Delete BioshockLuggageSize.asi and BioshockLuggageSize.ini from <game>\Build\Final\BioPlugins\. Levels you
-already visited keep the smaller suitcases in your saves.
+already visited keep the smaller suitcases in your saves. To restore them, set Scale=1.0 before you delete
+the plugin, load the save and save again; do this in each such level.

@@ -17,7 +17,8 @@ struct Rot {
 struct Case {
     Vec location;
     Rot rotation;
-    float scale;
+    float scale;  // now
+    float target; // wanted
     Vec boxMin, boxMax;
 };
 
@@ -29,9 +30,9 @@ struct Placed {
 // The world position of a point of the mesh.
 Vec toWorld(const Case& c, Vec local);
 
-// Scales every case down to `target`; one already at or below it keeps its size. A case shrinks towards the spot it
-// stands on, so it stays on the floor; one that stands on another case follows that case's surface down, and one that
-// leans on something moves up to it.
-std::vector<Placed> shrink(const std::vector<Case>& cases, float target);
+// Brings every case to its target scale. A case shrinks towards the spot it stands on and grows from it, so it stays on
+// the floor; one that stands on another case follows that case's surface, and one that leans on something keeps touching
+// it.
+std::vector<Placed> resize(const std::vector<Case>& cases);
 
 } // namespace bls

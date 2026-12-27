@@ -7,15 +7,18 @@ beside the BioShock VR mod. Player instructions are in [dist/README.txt](dist/RE
 
 The levels place the suitcase meshes (`debris_luggageA` to `E`, `suitcaseopen`, `suitcaseclosed`) mostly at
 `DrawScale` 1.0. At 100 units to the metre the largest is 1.66 m long, about twice a real one. The plugin lowers every
-suitcase above the scale in its ini to that scale, 0.5 by default. Copies the levels already made smaller, steamer
+movable suitcase above the scale in its ini to that scale, 0.5 by default. Copies the levels already made smaller, steamer
 trunks (1.09 m tall) and briefcases (0.56 m wide) keep their size. So do six suitcases that cannot shrink: three are
 fixed scenery (two in a pile of rubble in `4-Recreation`, one in `ChallengeRoomElectric`), and three in `6-Slums` cover
 gaps in the floor and would fall through them.
 
-`src/placement.cpp` works out where each shrunk case goes. It shrinks towards the spot the case stands on. A case on
-top of another follows that case down, and a leaning case moves up to what it leans on.
+`src/map_scale.cpp` lists the scale each map gives its suitcases. A saved game stores the changed scale, so the plugin
+compares with the map's: raising the scale in the ini makes cases in existing saves grow again.
 
-`src/main.cpp` replaces one virtual function of `PhysicalReactiveActor`, the one that builds an actor's Havok body. When the first oversized suitcase of a level is about to get its body,
+`src/placement.cpp` works out where each resized case goes. It shrinks towards the spot the case stands on, or grows from
+it. A case on top of another follows that case, and a leaning case keeps touching what it leans on.
+
+`src/main.cpp` replaces one virtual function of `PhysicalReactiveActor`, the one that builds an actor's Havok body. When the first suitcase of the wrong size in a level is about to get its body,
 the plugin changes the scale and location of all of them, so the engine builds each body at the new size. It then wakes
 the bodies, so the cases settle on what is really under them.
 

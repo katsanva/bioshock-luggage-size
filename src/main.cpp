@@ -1,5 +1,6 @@
-// Shrinks BioShock Remastered's oversized suitcases as a level or a saved game starts, before their physics bodies exist,
+// Resizes BioShock Remastered's oversized suitcases as a level or a saved game starts, before their physics bodies exist,
 // so the engine builds each body in the new size. Nothing on disk changes.
+#include "map_scale.h"
 #include "placement.h"
 
 #include <windows.h>
@@ -27,7 +28,8 @@ constexpr uint32_t kInitRva = 0x6C3070;
 constexpr uint32_t kActivateRva = 0x529EC0; // wakes an actor's physics body
 constexpr uint32_t kNamesRva = 0x1897F14; // the engine's name table: an array of entries
 constexpr uint32_t kNameText = 0x10;      // an entry's UTF-16 text
-constexpr uint32_t kObjectName = 0x28;    // name index, then the number after it
+constexpr uint32_t kObjectOuter = 0x1C;   // a level's is the package named after its map
+constexpr uint32_t kObjectName = 0x28;    // name index, then one more than the number after it
 
 constexpr uint32_t kActorStaticMesh = 0x94;
 constexpr uint32_t kActorState = 0xCC;
@@ -45,11 +47,13 @@ constexpr uint32_t kLevelActors = 0x44; // pointer, then count
 constexpr uint32_t kLevelHash = 0x144;
 constexpr int kHashAdd = 2, kHashRemove = 3; // its virtuals
 
-constexpr const wchar_t* kMeshes[] = {L"debris_luggageA", L"debris_luggageB", L"debris_luggageC", L"debris_luggageD",
-                                      L"debris_luggageE", L"suitcaseopen",    L"suitcaseclosed"};
-
-// Three suitcases in 6-Slums cover gaps in the floor. At half size they fall through and out of the level.
-constexpr bls::Vec kOverGaps[] = {{4635, 18629, -287}, {6507, 17184, 185}, {13056, 208, -77}};
+// The classes of the movable suitcases, which name the actors too, and their letters in map_scale.h.
+constexpr struct {
+    const wchar_t* name;
+    char mesh;
+} kSuitcases[] = {{L"dyn_debris_luggageA", 'A'}, {L"dyn_debris_luggageB", 'B'}, {L"dyn_debris_luggageC", 'C'},
+                  {L"dyn_debris_luggageD", 'D'}, {L"dyn_debris_luggageE", 'E'}, {L"dyn_suitcaseopen", 'o'},
+                  {L"dyn_suitcaseclosed", 'c'}};
 
 using InitFn = uint8_t(__thiscall*)(uint8_t* actor);
 using ActivateFn = void(__thiscall*)(uint8_t* actor, int activate);
@@ -57,7 +61,7 @@ using HashFn = void(__thiscall*)(void* hash, uint8_t* actor);
 
 uint8_t* g_base = nullptr;
 float g_scale = 0.5f;
-std::vector<uint8_t*> g_toWake; // shrunk, waiting for their bodies
+std::vector<uint8_t*> g_toWake; // resized, waiting for their bodies
 wchar_t g_log[MAX_PATH];
 
 template <class T>
@@ -74,25 +78,30 @@ void log(const char* text, DWORD how = OPEN_ALWAYS) {
     CloseHandle(file);
 }
 
-bool isSuitcase(uint8_t* actor) {
-    uint8_t* mesh = at<uint8_t*>(actor, kActorStaticMesh);
-    if (!mesh || at<int32_t>(mesh, kObjectName + 4) != 0) return false;
-    uint8_t* entry = at<uint8_t**>(g_base, kNamesRva)[at<int32_t>(mesh, kObjectName)];
-    if (!entry) return false;
-    for (const wchar_t* name : kMeshes)
-        if (_wcsicmp(reinterpret_cast<const wchar_t*>(entry + kNameText), name) == 0) return true;
-    return false;
+const wchar_t* nameOf(uint8_t* object) {
+    uint8_t* entry = at<uint8_t**>(g_base, kNamesRva)[at<int32_t>(object, kObjectName)];
+    return entry ? reinterpret_cast<const wchar_t*>(entry + kNameText) : L"";
 }
 
-bool coversGap(const bls::Vec& at) {
-    for (const bls::Vec& gap : kOverGaps)
-        if (std::fabs(at.x - gap.x) < 2 && std::fabs(at.y - gap.y) < 2 && std::fabs(at.z - gap.z) < 2) return true;
-    return false;
+// The scale this actor should have, or 0 to leave it alone. It comes from the map's own scale, not from the current one,
+// so a case that a saved game stored small grows again when the player raises the scale.
+float targetScale(uint8_t* level, uint8_t* actor) {
+    if (!at<uint8_t*>(actor, kActorStaticMesh) || (at<uint32_t>(actor, kActorState) & kActorLeaveAlone)) return 0;
+    const wchar_t* name = nameOf(actor);
+    for (const auto& suitcase : kSuitcases) {
+        if (_wcsicmp(name, suitcase.name) != 0) continue;
+        uint8_t* package = at<uint8_t*>(level, kObjectOuter);
+        if (!package) return 0;
+        const wchar_t* map = nameOf(package);
+        const int number = at<int32_t>(actor, kObjectName + 4) - 1;
+        const float original = bls::mapScale(map, suitcase.mesh, number);
+        return bls::coversGap(map, suitcase.mesh, number) ? original : std::fmin(original, g_scale);
+    }
+    return 0;
 }
 
-bool tooBig(uint8_t* actor) {
-    return at<float>(actor, kActorDrawScale) > g_scale && !(at<uint32_t>(actor, kActorState) & kActorLeaveAlone) &&
-           isSuitcase(actor) && !coversGap(at<bls::Vec>(actor, kActorLocation));
+bool wrongSize(uint8_t* actor, float target) {
+    return target > 0 && std::fabs(at<float>(actor, kActorDrawScale) - target) > 0.001f;
 }
 
 void place(uint8_t* level, uint8_t* actor, const bls::Placed& to) {
@@ -110,33 +119,35 @@ void place(uint8_t* level, uint8_t* actor, const bls::Placed& to) {
     ++at<int32_t>(actor, kActorRenderRevision);
 }
 
-// The first oversized suitcase to get its body brings all of them down together, because they stand on each other.
-void shrinkLevel(uint8_t* level) {
+// The first suitcase of the wrong size to get its body has all of them resized, because they stand on each other.
+void resizeLevel(uint8_t* level) {
     std::vector<uint8_t*> actors;
     std::vector<bls::Case> cases;
     uint8_t** all = at<uint8_t**>(level, kLevelActors);
     const int count = at<int32_t>(level, kLevelActors + 4);
     for (int i = 0; i < count; ++i) {
         uint8_t* actor = all[i];
-        if (!actor || !tooBig(actor)) continue;
+        if (!actor) continue;
+        const float target = targetScale(level, actor);
+        if (!wrongSize(actor, target)) continue;
         uint8_t* mesh = at<uint8_t*>(actor, kActorStaticMesh);
         actors.push_back(actor);
         cases.push_back({at<bls::Vec>(actor, kActorLocation), at<bls::Rot>(actor, kActorRotation),
-                         at<float>(actor, kActorDrawScale), at<bls::Vec>(mesh, kMeshBox),
+                         at<float>(actor, kActorDrawScale), target, at<bls::Vec>(mesh, kMeshBox),
                          at<bls::Vec>(mesh, kMeshBox + sizeof(bls::Vec))});
     }
-    const std::vector<bls::Placed> placed = bls::shrink(cases, g_scale);
+    const std::vector<bls::Placed> placed = bls::resize(cases);
     for (size_t i = 0; i < actors.size(); ++i) place(level, actors[i], placed[i]);
     g_toWake = actors;
 
     char line[96];
-    std::snprintf(line, sizeof line, "%u suitcases shrunk to %.2f\r\n", static_cast<unsigned>(actors.size()), g_scale);
+    std::snprintf(line, sizeof line, "%u suitcases resized\r\n", static_cast<unsigned>(actors.size()));
     log(line);
 }
 
 uint8_t __fastcall initBody(uint8_t* actor, void*) {
     uint8_t* level = at<uint8_t*>(actor, kActorLevel);
-    if (level && tooBig(actor)) shrinkLevel(level);
+    if (level && wrongSize(actor, targetScale(level, actor))) resizeLevel(level);
     const uint8_t result = reinterpret_cast<InitFn>(g_base + kInitRva)(actor);
     // A body starts asleep. Awake, it settles on what is really under it: the boxes only come close to that.
     const auto wake = std::find(g_toWake.begin(), g_toWake.end(), actor);

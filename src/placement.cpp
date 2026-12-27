@@ -101,7 +101,7 @@ Vec toWorld(const Case& c, Vec local) {
     return c.location + (a.x * local.x + a.y * local.y + a.z * local.z) * c.scale;
 }
 
-std::vector<Placed> shrink(const std::vector<Case>& cases, float target) {
+std::vector<Placed> resize(const std::vector<Case>& cases) {
     std::vector<Box> boxes;
     for (const Case& c : cases) boxes.push_back(boxOf(c));
 
@@ -121,7 +121,7 @@ std::vector<Placed> shrink(const std::vector<Case>& cases, float target) {
             if (boxes[i].foot.z < middle || !touch(boxes[i], boxes[j])) continue; // beside it, not on it
             if (under == i || boxes[j].top > boxes[under].top) under = j;
         }
-        placed[i].scale = std::min(cases[i].scale, target);
+        placed[i].scale = cases[i].target;
         Vec foot = boxes[i].foot;
         if (under != i)
             foot = placed[under].location + (foot - cases[under].location) * factor(under);

@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # The placement maths builds anywhere, so its test also runs off Windows.
-add_library(bls_placement STATIC src/placement.cpp)
+add_library(bls_placement STATIC src/map_scale.cpp src/placement.cpp)
 target_include_directories(bls_placement PUBLIC src)
 
 if(WIN32)
