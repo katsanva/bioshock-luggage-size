@@ -1,0 +1,45 @@
+# BioshockLuggageSize
+
+An ASI plugin for BioShock Remastered that brings its oversized suitcases down to life size. It works on its own and
+beside the BioShock VR mod. Player instructions are in [dist/README.txt](dist/README.txt).
+
+## What it changes
+
+The levels place the suitcase meshes (`debris_luggageA` to `E`, `suitcaseopen`, `suitcaseclosed`) mostly at
+`DrawScale` 1.0. At 100 units to the metre the largest is 1.66 m long, about twice a real one. The plugin lowers every
+suitcase above the scale in its ini to that scale, 0.5 by default. Copies the levels already made smaller, steamer
+trunks (1.09 m tall) and briefcases (0.56 m wide) keep their size. So do six suitcases that cannot shrink: three are
+fixed scenery (two in a pile of rubble in `4-Recreation`, one in `ChallengeRoomElectric`), and three in `6-Slums` cover
+gaps in the floor and would fall through them.
+
+`src/placement.cpp` works out where each shrunk case goes. It shrinks towards the spot the case stands on. A case on
+top of another follows that case down, and a leaning case moves up to what it leans on.
+
+`src/main.cpp` replaces one virtual function of `PhysicalReactiveActor`, the one that builds an actor's Havok body. When the first oversized suitcase of a level is about to get its body,
+the plugin changes the scale and location of all of them, so the engine builds each body at the new size. It then wakes
+the bodies, so the cases settle on what is really under them.
+
+The addresses are fixed RVAs of one build: the Steam "Legacy Edition" of 2026-12-11 (PE `TimeDateStamp` `0x6B1C5B22`,
+`SizeOfImage` `0x01B94000`). On another build, or when another mod already replaced the function, the plugin changes
+nothing. `BioshockLuggageSize.log`, next to the plugin, records what happened.
+
+A saved game stores the scale and location of each actor, so levels visited with the plugin keep their small suitcases
+without it.
+
+## Build
+
+Windows, Visual Studio 2022 and CMake 3.20 or newer:
+
+```
+cmake -S . -B build -A Win32
+cmake --build build --config Release
+ctest --test-dir build -C Release
+cpack --config build/CPackConfig.cmake -C Release -B build
+```
+
+The last step writes `build/BioshockLuggageSize-X.Y.Z.zip`, which unpacks into the game folder. The placement maths has
+no Windows dependency, so `tests/placement_test.cpp` also builds and runs on other systems.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
