@@ -51,8 +51,8 @@ no Windows dependency, so `tests/placement_test.cpp` also builds and runs on oth
 
 In a simulated headset at scale 0.7, on fresh levels and, in Welcome to Rapture, on existing saves: every resized
 suitcase stays in its level and comes to rest in `0-Lighthouse`, `1-Welcome`, `4-Recreation`, `6-Slums` and
-`7-Gauntlet`. The size was also judged in a real headset. The move to the railing has not been yet, and the other levels
-have not been looked at.
+`7-Gauntlet`. The size and the move to the railing were also judged in a real headset. The other levels have not been
+looked at.
 
 ## Releases
 
