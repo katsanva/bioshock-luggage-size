@@ -1,7 +1,8 @@
-# BioshockLuggageSize
+# Believable Suitcase Size
 
-An ASI plugin for BioShock Remastered that brings its oversized suitcases down to a believable size. It works on its own and
-beside the BioShock VR mod. Player instructions are in [dist/README.txt](dist/README.txt).
+`BioshockLuggageSize.asi` is an ASI plugin for BioShock Remastered that brings its oversized suitcases down to a
+believable size. It works on its own and beside the BioShock VR mod. Player instructions are in
+[dist/README.txt](dist/README.txt).
 
 ## What it changes
 
