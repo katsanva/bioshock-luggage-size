@@ -208,8 +208,22 @@ int main() {
         check(bls::railing(L"0-Lighthouse", 'C', 1, green.location) == bls::kNoEdge, "only on that map");
     }
 
+    // The owl mask on the lower floor of the restaurant, sunk into it: only its middle is sure to be above.
+    {
+        Case owl{{-6333, 3392, 2036}, {-7168, 25600, -17408}, 1.25f, 1, {-28.3f, -3.2f, -15.1f}, {-3.6f, 19.4f, 15.2f}};
+        owl.target = 0.8f;
+        owl.settles = true;
+        const Case small = after(owl, bls::resize({owl})[0]);
+        const Vec middle{-15.95f, 8.1f, 0.05f};
+        const Vec was = toWorld(owl, middle), is = toWorld(small, middle);
+        check(small.scale == 0.8f && near(is.x, was.x) && near(is.y, was.y) && near(is.z, was.z),
+              "a mask shrinks about its middle");
+        check(bottom(small) > bottom(owl), "and drops the rest");
+    }
+
     // What the maps say.
     check(bls::mapScale(L"1-Welcome", 'C', 1) == 1.0f && bls::mapScale(L"1-Welcome", 'C', 3) == 0.3f, "map scales");
+    check(bls::mapScale(L"1-Welcome", bls::kMask, 0) == 1.25f, "the masks' own scale");
     check(bls::mapScale(L"6-slums", 'C', 1) == 0.7f, "a map's name in another case");
     check(bls::coversGap(L"6-Slums", 'D', 0) && !bls::coversGap(L"1-Welcome", 'D', 0), "gaps are per map");
 

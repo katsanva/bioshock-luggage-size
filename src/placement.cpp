@@ -127,6 +127,10 @@ std::vector<Placed> resize(const std::vector<Case>& cases) {
         }
         placed[i].scale = cases[i].target;
         Vec foot = boxes[i].foot;
+        if (cases[i].settles) {
+            placed[i].location = boxes[i].centre + (cases[i].location - boxes[i].centre) * factor(i);
+            continue;
+        }
         if (under != i)
             foot = placed[under].location + (foot - cases[under].location) * factor(under);
         else

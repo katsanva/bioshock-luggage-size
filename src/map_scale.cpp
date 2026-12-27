@@ -61,6 +61,7 @@ const Entry* find(const Entry (&entries)[N], const wchar_t* map, char mesh, int 
 } // namespace
 
 float mapScale(const wchar_t* map, char mesh, int number) {
+    if (mesh == kMask) return 1.25f; // all eight, in 1-Welcome
     const Entry* entry = find(kScales, map, mesh, number);
     return entry ? entry->scale : 1.0f;
 }

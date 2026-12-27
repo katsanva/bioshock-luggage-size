@@ -4,9 +4,11 @@
 
 namespace bls {
 
+constexpr char kMask = 'm'; // a loose party mask, whichever animal
+
 // The scale a map gives one of its movable suitcases, whatever a saved game says now. `map` is the map's name, `mesh`
-// the last letter of a debris_luggage mesh ('A' to 'E'), 'o' for suitcaseopen or 'c' for suitcaseclosed, and `number`
-// the one at the end of the actor's name.
+// the last letter of a debris_luggage mesh ('A' to 'E'), 'o' for suitcaseopen, 'c' for suitcaseclosed or kMask, and
+// `number` the one at the end of the actor's name.
 float mapScale(const wchar_t* map, char mesh, int number);
 
 // Whether the case covers a gap in the floor: smaller than the map made it, it falls through and out of the level.

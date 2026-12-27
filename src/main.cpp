@@ -47,20 +47,20 @@ constexpr uint32_t kLevelActors = 0x44; // pointer, then count
 constexpr uint32_t kLevelHash = 0x144;
 constexpr int kHashAdd = 2, kHashRemove = 3; // its virtuals
 
-// The classes of the movable suitcases, which name the actors too, and their letters in map_scale.h.
+// The classes of the movable suitcases and loose masks, which name the actors too, and their letters in map_scale.h.
 constexpr struct {
     const wchar_t* name;
     char mesh;
 } kSuitcases[] = {{L"dyn_debris_luggageA", 'A'}, {L"dyn_debris_luggageB", 'B'}, {L"dyn_debris_luggageC", 'C'},
                   {L"dyn_debris_luggageD", 'D'}, {L"dyn_debris_luggageE", 'E'}, {L"dyn_suitcaseopen", 'o'},
-                  {L"dyn_suitcaseclosed", 'c'}};
+                  {L"dyn_suitcaseclosed", 'c'}, {L"dyn_weldingmask", bls::kMask}};
 
 using InitFn = uint8_t(__thiscall*)(uint8_t* actor);
 using ActivateFn = void(__thiscall*)(uint8_t* actor, int activate);
 using HashFn = void(__thiscall*)(void* hash, uint8_t* actor);
 
 uint8_t* g_base = nullptr;
-float g_scale = 0.7f;
+float g_scale = 0.7f, g_maskScale = 0.8f;
 std::vector<uint8_t*> g_toWake; // changed, waiting for their bodies
 wchar_t g_log[MAX_PATH];
 
@@ -86,12 +86,13 @@ const wchar_t* nameOf(uint8_t* object) {
 struct Wanted {
     float scale; // 0 to leave the actor alone
     float edgeY;
+    bool settles;
 };
 
 // The scale comes from the map's own, not from the current one, so a case that a saved game stored small grows again
 // when the player raises the scale.
 Wanted wanted(uint8_t* level, uint8_t* actor) {
-    const Wanted no{0, bls::kNoEdge};
+    const Wanted no{0, bls::kNoEdge, false};
     if (!at<uint8_t*>(actor, kActorStaticMesh) || (at<uint32_t>(actor, kActorState) & kActorLeaveAlone)) return no;
     const wchar_t* name = nameOf(actor);
     for (const auto& suitcase : kSuitcases) {
@@ -101,8 +102,10 @@ Wanted wanted(uint8_t* level, uint8_t* actor) {
         const wchar_t* map = nameOf(package);
         const int number = at<int32_t>(actor, kObjectName + 4) - 1;
         const float original = bls::mapScale(map, suitcase.mesh, number);
-        return {bls::coversGap(map, suitcase.mesh, number) ? original : std::fmin(original, g_scale),
-                bls::railing(map, suitcase.mesh, number, at<bls::Vec>(actor, kActorLocation))};
+        const float most = suitcase.mesh == bls::kMask ? g_maskScale : g_scale;
+        return {bls::coversGap(map, suitcase.mesh, number) ? original : std::fmin(original, most),
+                bls::railing(map, suitcase.mesh, number, at<bls::Vec>(actor, kActorLocation)),
+                suitcase.mesh == bls::kMask};
     }
     return no;
 }
@@ -139,7 +142,7 @@ void arrange(uint8_t* level) {
         actors.push_back(actor);
         cases.push_back({at<bls::Vec>(actor, kActorLocation), at<bls::Rot>(actor, kActorRotation),
                          at<float>(actor, kActorDrawScale), want.scale, at<bls::Vec>(mesh, kMeshBox),
-                         at<bls::Vec>(mesh, kMeshBox + sizeof(bls::Vec)), want.edgeY});
+                         at<bls::Vec>(mesh, kMeshBox + sizeof(bls::Vec)), want.edgeY, want.settles});
     }
     const std::vector<bls::Placed> placed = bls::resize(cases);
     std::vector<uint8_t*> changed;
@@ -155,7 +158,7 @@ void arrange(uint8_t* level) {
     g_toWake = changed;
 
     char line[96];
-    std::snprintf(line, sizeof line, "%u suitcases changed\r\n", static_cast<unsigned>(changed.size()));
+    std::snprintf(line, sizeof line, "%u suitcases and masks changed\r\n", static_cast<unsigned>(changed.size()));
     log(line);
 }
 
@@ -198,12 +201,11 @@ bool besidePlugin(HMODULE self, const wchar_t* extension, wchar_t (&path)[MAX_PA
     return dot && wcscpy_s(dot, MAX_PATH - (dot - path), extension) == 0;
 }
 
-void readScale(HMODULE self) {
-    wchar_t ini[MAX_PATH], text[32];
-    if (!besidePlugin(self, L".ini", ini)) return;
-    GetPrivateProfileStringW(L"Suitcases", L"Scale", L"", text, 32, ini);
-    const float scale = wcstof(text, nullptr);
-    if (scale >= 0.2f && scale <= 1.0f) g_scale = scale;
+void readScale(const wchar_t* ini, const wchar_t* section, float most, float& scale) {
+    wchar_t text[32];
+    GetPrivateProfileStringW(section, L"Scale", L"", text, 32, ini);
+    const float read = wcstof(text, nullptr);
+    if (read >= 0.2f && read <= most) scale = read;
 }
 
 } // namespace
@@ -213,9 +215,14 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID) {
         DisableThreadLibraryCalls(instance);
         g_base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
         besidePlugin(instance, L".log", g_log);
-        readScale(instance);
+        wchar_t ini[MAX_PATH];
+        if (besidePlugin(instance, L".ini", ini)) {
+            readScale(ini, L"Suitcases", 1.0f, g_scale);
+            readScale(ini, L"Masks", 1.25f, g_maskScale);
+        }
         char line[160];
-        std::snprintf(line, sizeof line, "BioshockLuggageSize %s, scale %.2f: %s\r\n", BLS_VERSION, g_scale, install());
+        std::snprintf(line, sizeof line, "BioshockLuggageSize %s, suitcases %.2f, masks %.2f: %s\r\n", BLS_VERSION,
+                      g_scale, g_maskScale, install());
         log(line, CREATE_ALWAYS);
     }
     return TRUE;

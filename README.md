@@ -1,7 +1,8 @@
 # Believable Suitcase Size
 
 `BioshockLuggageSize.asi` is an ASI plugin for BioShock Remastered that brings its oversized suitcases down to a
-believable size. It works on its own and beside the BioShock VR mod. Player instructions are in
+believable size, and the loose party masks of the Kashmir Restaurant with them. It works on its own and beside the
+BioShock VR mod. Player instructions are in
 [dist/README.txt](dist/README.txt).
 
 ## What it changes
@@ -33,6 +34,12 @@ nothing. `BioshockLuggageSize.log`, next to the plugin, records what happened.
 A saved game stores the scale and location of each actor, so levels visited with the plugin keep their small suitcases
 without it.
 
+## Masks
+
+The Kashmir Restaurant in `1-Welcome` has eight loose party masks (`dyn_weldingmask`) at `DrawScale` 1.25, where splicers
+wear the same meshes at 1.0. Their eye holes are 10 to 11 cm apart, against about 6 cm on a face. `Scale` under
+`[Masks]` sets their size, 0.8 by default. The masks hung up in other levels are decoration and are left alone.
+
 ## Build
 
 Windows, Visual Studio 2022 and CMake 3.20 or newer:
@@ -51,8 +58,11 @@ no Windows dependency, so `tests/placement_test.cpp` also builds and runs on oth
 
 In a simulated headset at scale 0.7, on fresh levels and, in Welcome to Rapture, on existing saves: every resized
 suitcase stays in its level and comes to rest in `0-Lighthouse`, `1-Welcome`, `4-Recreation`, `6-Slums` and
-`7-Gauntlet`. The size and the move to the railing were also judged in a real headset. The other levels have not been
-looked at.
+`7-Gauntlet`. The suitcases' size and their move to the railing were also judged in a real headset. The other levels
+have not been looked at.
+
+The masks at scale 0.8, only in a simulated headset: all eight come to rest in place on a fresh level and on existing
+saves, stay there when saved and loaded again, and return to 1.25 when the ini says so.
 
 ## Releases
 

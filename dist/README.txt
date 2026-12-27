@@ -27,12 +27,16 @@ It works in new games and in existing saves.
 
 Size
 ----
-Scale in BioshockLuggageSize.ini, 0.7 by default. A new value applies the next time you start the game and
+Scale under [Suitcases] in BioshockLuggageSize.ini, 0.7 by default. A new value applies the next time you start the game and
 load a save or enter a level, also to suitcases that a save stored at another size. 1.0 is the game's own
 size.
+
+The eight loose party masks in the Kashmir Restaurant get smaller too. Scale under [Masks] sets their size, 0.8
+by default; 1.25 is the game's own. Masks on splicers, and masks hung up as decoration, are left alone.
 
 Remove
 ------
 Delete BioshockLuggageSize.asi and BioshockLuggageSize.ini from <game>\Build\Final\BioPlugins\. Levels you
-already visited keep the smaller suitcases in your saves. To restore them, set Scale=1.0 before you delete
-the plugin, load the save and save again; do this in each such level.
+already visited keep the smaller suitcases and masks in your saves. To restore them, set Scale=1.0 under
+[Suitcases] and Scale=1.25 under [Masks] before you delete the plugin, load the save and save again; do this
+in each such level.

@@ -24,6 +24,7 @@ struct Case {
     float target; // wanted
     Vec boxMin, boxMax;
     float edgeY = kNoEdge; // the case belongs against a railing at this y, coming from below it
+    bool settles = false;  // a mask, sunk into the floor in places: it shrinks about its middle and drops the rest
 };
 
 struct Placed {
