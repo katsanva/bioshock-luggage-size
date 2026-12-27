@@ -46,6 +46,13 @@ cpack --config build/CPackConfig.cmake -C Release -B build
 The last step writes `build/BioshockLuggageSize-X.Y.Z.zip`, which unpacks into the game folder. The placement maths has
 no Windows dependency, so `tests/placement_test.cpp` also builds and runs on other systems.
 
+## Checked
+
+In a simulated headset at scale 0.7, on fresh levels and, in Welcome to Rapture, on existing saves: every resized
+suitcase stays in its level and comes to rest in `0-Lighthouse`, `1-Welcome`, `4-Recreation`, `6-Slums` and
+`7-Gauntlet`. The size was also judged in a real headset. The move to the railing has not been yet, and the other levels
+have not been looked at.
+
 ## Releases
 
 A tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds the plugin and attaches
