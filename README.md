@@ -46,6 +46,11 @@ cpack --config build/CPackConfig.cmake -C Release -B build
 The last step writes `build/BioshockLuggageSize-X.Y.Z.zip`, which unpacks into the game folder. The placement maths has
 no Windows dependency, so `tests/placement_test.cpp` also builds and runs on other systems.
 
+## Releases
+
+A tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds the plugin and attaches
+`BioshockLuggageSize-X.Y.Z.zip` to a GitHub release.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

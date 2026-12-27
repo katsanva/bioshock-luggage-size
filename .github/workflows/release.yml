@@ -1,0 +1,33 @@
+name: release
+
+# A tag vX.Y.Z builds and tests the plugin and attaches the zip to a GitHub release. The tag's message is the text.
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }} # the tag object itself, for its message
+      - name: Build, test and package
+        run: |
+          cmake -S . -B build -A Win32 "-DBLS_VERSION=${GITHUB_REF_NAME#v}"
+          cmake --build build --config Release
+          ctest --test-dir build -C Release --output-on-failure
+          cpack --config build/CPackConfig.cmake -C Release -B build
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -l --format='%(contents:subject)%0a%0a%(contents:body)' "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" "build/BioshockLuggageSize-${GITHUB_REF_NAME#v}.zip" --title "$GITHUB_REF_NAME" --notes-file notes.md
