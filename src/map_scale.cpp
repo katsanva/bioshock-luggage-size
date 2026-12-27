@@ -1,5 +1,6 @@
 #include "map_scale.h"
 
+#include <cmath>
 #include <cwctype>
 
 namespace bls {
@@ -37,6 +38,14 @@ constexpr Entry kScales[] = {
 
 constexpr Entry kOverGaps[] = {{L"6-Slums", 'C', 14, 0}, {L"6-Slums", 'C', 16, 0}, {L"6-Slums", 'D', 0, 0}};
 
+constexpr struct {
+    char mesh;
+    int number;
+    Vec home;
+} kByRailing[] = {{'C', 1, {2737, -7140, -734}}, {'D', 4, {2773, -7095, -696}}, {'E', 6, {2574, -7061, -735}}};
+constexpr float kRailingY = -7026; // two units clear of the railing's collision box
+constexpr float kCarried = 100;
+
 bool sameName(const wchar_t* a, const wchar_t* b) {
     while (*a && std::towlower(*a) == std::towlower(*b)) ++a, ++b;
     return *a == *b;
@@ -57,5 +66,14 @@ float mapScale(const wchar_t* map, char mesh, int number) {
 }
 
 bool coversGap(const wchar_t* map, char mesh, int number) { return find(kOverGaps, map, mesh, number) != nullptr; }
+
+float railing(const wchar_t* map, char mesh, int number, Vec location) {
+    if (!sameName(map, L"1-Welcome")) return kNoEdge;
+    for (const auto& c : kByRailing)
+        if (c.mesh == mesh && c.number == number && std::hypot(location.x - c.home.x, location.y - c.home.y) < kCarried &&
+            std::fabs(location.z - c.home.z) < kCarried)
+            return kRailingY;
+    return kNoEdge;
+}
 
 } // namespace bls

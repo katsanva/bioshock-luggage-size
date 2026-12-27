@@ -5,6 +5,7 @@ Brings the oversized suitcases of BioShock Remastered down to life size. The gam
 about twice as large as real ones, which stands out in VR. The plugin works with and without a VR mod.
 
 Suitcases stay where the game put them: on the floor, on each other, against the wall they lean on.
+The three by the first Vita-Chamber move up to the railing, out of the way.
 Their physics shapes shrink with them. Steamer trunks and briefcases have a believable size already and
 are left alone, and so are six suitcases that are fixed scenery or cover a gap in the floor. No game file
 is changed.

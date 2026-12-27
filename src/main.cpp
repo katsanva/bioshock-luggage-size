@@ -61,7 +61,7 @@ using HashFn = void(__thiscall*)(void* hash, uint8_t* actor);
 
 uint8_t* g_base = nullptr;
 float g_scale = 0.5f;
-std::vector<uint8_t*> g_toWake; // resized, waiting for their bodies
+std::vector<uint8_t*> g_toWake; // changed, waiting for their bodies
 wchar_t g_log[MAX_PATH];
 
 template <class T>
@@ -83,26 +83,31 @@ const wchar_t* nameOf(uint8_t* object) {
     return entry ? reinterpret_cast<const wchar_t*>(entry + kNameText) : L"";
 }
 
-// The scale this actor should have, or 0 to leave it alone. It comes from the map's own scale, not from the current one,
-// so a case that a saved game stored small grows again when the player raises the scale.
-float targetScale(uint8_t* level, uint8_t* actor) {
-    if (!at<uint8_t*>(actor, kActorStaticMesh) || (at<uint32_t>(actor, kActorState) & kActorLeaveAlone)) return 0;
+struct Wanted {
+    float scale; // 0 to leave the actor alone
+    float edgeY;
+};
+
+// The scale comes from the map's own, not from the current one, so a case that a saved game stored small grows again
+// when the player raises the scale.
+Wanted wanted(uint8_t* level, uint8_t* actor) {
+    const Wanted no{0, bls::kNoEdge};
+    if (!at<uint8_t*>(actor, kActorStaticMesh) || (at<uint32_t>(actor, kActorState) & kActorLeaveAlone)) return no;
     const wchar_t* name = nameOf(actor);
     for (const auto& suitcase : kSuitcases) {
         if (_wcsicmp(name, suitcase.name) != 0) continue;
         uint8_t* package = at<uint8_t*>(level, kObjectOuter);
-        if (!package) return 0;
+        if (!package) return no;
         const wchar_t* map = nameOf(package);
         const int number = at<int32_t>(actor, kObjectName + 4) - 1;
         const float original = bls::mapScale(map, suitcase.mesh, number);
-        return bls::coversGap(map, suitcase.mesh, number) ? original : std::fmin(original, g_scale);
+        return {bls::coversGap(map, suitcase.mesh, number) ? original : std::fmin(original, g_scale),
+                bls::railing(map, suitcase.mesh, number, at<bls::Vec>(actor, kActorLocation))};
     }
-    return 0;
+    return no;
 }
 
-bool wrongSize(uint8_t* actor, float target) {
-    return target > 0 && std::fabs(at<float>(actor, kActorDrawScale) - target) > 0.001f;
-}
+bool wrongScale(uint8_t* actor, float scale) { return std::fabs(at<float>(actor, kActorDrawScale) - scale) > 0.001f; }
 
 void place(uint8_t* level, uint8_t* actor, const bls::Placed& to) {
     // The steps the engine itself takes when it changes an actor's mesh.
@@ -119,8 +124,8 @@ void place(uint8_t* level, uint8_t* actor, const bls::Placed& to) {
     ++at<int32_t>(actor, kActorRenderRevision);
 }
 
-// The first suitcase of the wrong size to get its body has all of them resized, because they stand on each other.
-void resizeLevel(uint8_t* level) {
+// The first suitcase that is not as wanted to get its body has all of them arranged, because they stand on each other.
+void arrange(uint8_t* level) {
     std::vector<uint8_t*> actors;
     std::vector<bls::Case> cases;
     uint8_t** all = at<uint8_t**>(level, kLevelActors);
@@ -128,26 +133,38 @@ void resizeLevel(uint8_t* level) {
     for (int i = 0; i < count; ++i) {
         uint8_t* actor = all[i];
         if (!actor) continue;
-        const float target = targetScale(level, actor);
-        if (!wrongSize(actor, target)) continue;
+        const Wanted want = wanted(level, actor);
+        if (want.scale == 0) continue;
         uint8_t* mesh = at<uint8_t*>(actor, kActorStaticMesh);
         actors.push_back(actor);
         cases.push_back({at<bls::Vec>(actor, kActorLocation), at<bls::Rot>(actor, kActorRotation),
-                         at<float>(actor, kActorDrawScale), target, at<bls::Vec>(mesh, kMeshBox),
-                         at<bls::Vec>(mesh, kMeshBox + sizeof(bls::Vec))});
+                         at<float>(actor, kActorDrawScale), want.scale, at<bls::Vec>(mesh, kMeshBox),
+                         at<bls::Vec>(mesh, kMeshBox + sizeof(bls::Vec)), want.edgeY});
     }
     const std::vector<bls::Placed> placed = bls::resize(cases);
-    for (size_t i = 0; i < actors.size(); ++i) place(level, actors[i], placed[i]);
-    g_toWake = actors;
+    std::vector<uint8_t*> changed;
+    for (size_t i = 0; i < actors.size(); ++i) {
+        const bls::Vec &from = cases[i].location, &to = placed[i].location;
+        if (!wrongScale(actors[i], placed[i].scale) && std::fabs(from.x - to.x) < 1 && std::fabs(from.y - to.y) < 1 &&
+            std::fabs(from.z - to.z) < 1)
+            continue;
+        place(level, actors[i], placed[i]);
+        changed.push_back(actors[i]);
+    }
+    if (changed.empty()) return;
+    g_toWake = changed;
 
     char line[96];
-    std::snprintf(line, sizeof line, "%u suitcases resized\r\n", static_cast<unsigned>(actors.size()));
+    std::snprintf(line, sizeof line, "%u suitcases changed\r\n", static_cast<unsigned>(changed.size()));
     log(line);
 }
 
 uint8_t __fastcall initBody(uint8_t* actor, void*) {
     uint8_t* level = at<uint8_t*>(actor, kActorLevel);
-    if (level && wrongSize(actor, targetScale(level, actor))) resizeLevel(level);
+    if (level) {
+        const Wanted want = wanted(level, actor);
+        if (want.scale > 0 && (wrongScale(actor, want.scale) || want.edgeY != bls::kNoEdge)) arrange(level);
+    }
     const uint8_t result = reinterpret_cast<InitFn>(g_base + kInitRva)(actor);
     // A body starts asleep. Awake, it settles on what is really under it: the boxes only come close to that.
     const auto wake = std::find(g_toWake.begin(), g_toWake.end(), actor);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <vector>
 
 namespace bls {
@@ -13,6 +14,8 @@ struct Rot {
     int pitch, yaw, roll;
 };
 
+constexpr float kNoEdge = std::numeric_limits<float>::infinity();
+
 // One suitcase as the level has it. The box is the mesh's own, before the scale and the rotation.
 struct Case {
     Vec location;
@@ -20,6 +23,7 @@ struct Case {
     float scale;  // now
     float target; // wanted
     Vec boxMin, boxMax;
+    float edgeY = kNoEdge; // the case belongs against a railing at this y, coming from below it
 };
 
 struct Placed {
@@ -32,7 +36,7 @@ Vec toWorld(const Case& c, Vec local);
 
 // Brings every case to its target scale. A case shrinks towards the spot it stands on and grows from it, so it stays on
 // the floor; one that stands on another case follows that case's surface, and one that leans on something keeps touching
-// it.
+// it. A case that belongs against a railing moves up to it, and what lies on top of it follows.
 std::vector<Placed> resize(const std::vector<Case>& cases);
 
 } // namespace bls

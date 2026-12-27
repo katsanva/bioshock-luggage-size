@@ -1,5 +1,7 @@
 #pragma once
 
+#include "placement.h"
+
 namespace bls {
 
 // The scale a map gives one of its movable suitcases, whatever a saved game says now. `map` is the map's name, `mesh`
@@ -9,5 +11,9 @@ float mapScale(const wchar_t* map, char mesh, int number);
 
 // Whether the case covers a gap in the floor: smaller than the map made it, it falls through and out of the level.
 bool coversGap(const wchar_t* map, char mesh, int number);
+
+// The railing the case belongs against, for Case::edgeY. The three cases by the first Vita-Chamber touched it at full
+// size and would stand in the way at a smaller one. One the player carried away, over a metre, stays where it is.
+float railing(const wchar_t* map, char mesh, int number, Vec location);
 
 } // namespace bls

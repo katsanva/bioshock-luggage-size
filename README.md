@@ -15,12 +15,15 @@ gaps in the floor and would fall through them.
 `src/map_scale.cpp` lists the scale each map gives its suitcases. A saved game stores the changed scale, so the plugin
 compares with the map's: raising the scale in the ini makes cases in existing saves grow again.
 
-`src/placement.cpp` works out where each resized case goes. It shrinks towards the spot the case stands on, or grows from
-it. A case on top of another follows that case, and a leaning case keeps touching what it leans on.
+`src/placement.cpp` works out where each resized case goes. It shrinks towards the spot the case stands on, or grows
+from it. A case on top of another follows that case, and a leaning case keeps touching what it leans on. The three
+cases by the first Vita-Chamber touch a railing at full size and would stand in the way at a smaller one, so they move
+up to it, unless the player carried them over a metre away.
 
-`src/main.cpp` replaces one virtual function of `PhysicalReactiveActor`, the one that builds an actor's Havok body. When the first suitcase of the wrong size in a level is about to get its body,
-the plugin changes the scale and location of all of them, so the engine builds each body at the new size. It then wakes
-the bodies, so the cases settle on what is really under them.
+`src/main.cpp` replaces one virtual function of `PhysicalReactiveActor`, the one that builds an actor's Havok body.
+When the first suitcase of the wrong size in a level, or one that belongs by the railing, is about to get its body, the
+plugin changes the scale and location of all of them, so the engine builds each body at the new size. It then wakes the
+bodies, so the cases settle on what is really under them.
 
 The addresses are fixed RVAs of one build: the Steam "Legacy Edition" of 2026-12-11 (PE `TimeDateStamp` `0x6B1C5B22`,
 `SizeOfImage` `0x01B94000`). On another build, or when another mod already replaced the function, the plugin changes

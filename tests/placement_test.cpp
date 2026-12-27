@@ -48,6 +48,13 @@ float edge(const Case& c, bool top) {
     }
     return z;
 }
+float farY(const Case& c) {
+    float y = -1e9f;
+    for (int i = 0; i < 8; ++i)
+        y = std::max(y, toWorld(c, {i & 1 ? c.boxMax.x : c.boxMin.x, i & 2 ? c.boxMax.y : c.boxMin.y,
+                                    i & 4 ? c.boxMax.z : c.boxMin.z}).y);
+    return y;
+}
 float bottom(const Case& c) { return edge(c, false); }
 float top(const Case& c) { return edge(c, true); }
 
@@ -171,6 +178,34 @@ int main() {
                           near(grown[i].location.z, direct[i].location.z),
                       "growing back undoes the shrinking");
         }
+    }
+
+    // The Vita-Chamber cases go to the railing: each touches it, and the stack stays a stack.
+    {
+        Case green{{2737, -7140, -734}, {0, -26623, 0}, 1, 0.7f, kGreenMin, kGreenMax};
+        Case plaid{{2773, -7095, -688}, {0, 30712, 0}, 1, 0.7f, kPlaidMin, kPlaidMax};
+        Case tan{{2574, -7061, -735}, {0, -18432, -kQuarter}, 1, 0.7f, {-46.4f, -50.8f, -47.6f}, {46.4f, 50.8f, -1.2f}};
+        const auto inPlace = bls::resize({green, plaid, tan});
+        green.edgeY = bls::railing(L"1-Welcome", 'C', 1, green.location);
+        plaid.edgeY = bls::railing(L"1-Welcome", 'D', 4, plaid.location);
+        tan.edgeY = bls::railing(L"1-Welcome", 'E', 6, tan.location);
+        const auto moved = bls::resize({green, plaid, tan});
+        const Case g = after(green, moved[0]), p = after(plaid, moved[1]), t = after(tan, moved[2]);
+        check(near(farY(g), -7026) && near(farY(p), -7026, 5) && near(farY(t), -7026, 5), "the cases reach the railing");
+        check(near(bottom(g), bottom(green)) && near(bottom(t), bottom(tan)), "they stay on the floor");
+        check(near(bottom(p) - top(g), 0.7f * (bottom(plaid) - top(green))), "the plaid case still lies on the green one");
+        check(near(g.location.x, inPlace[0].location.x) && near(p.location.x, inPlace[1].location.x),
+              "they move straight to it");
+        const float over = p.location.y - inPlace[1].location.y;
+        plaid.edgeY = bls::kNoEdge;
+        check(over > 0 && near(bls::resize({green, plaid})[1].location.y - inPlace[1].location.y,
+                               g.location.y - inPlace[0].location.y),
+              "a case on top without a railing of its own moves with the one below");
+        const auto again = bls::resize({g, p, t});
+        check(near(again[0].location.y, g.location.y) && near(again[2].location.y, t.location.y),
+              "a saved game made there changes nothing");
+        check(bls::railing(L"1-Welcome", 'C', 1, {2737, -7300, -734}) == bls::kNoEdge, "a case carried away stays");
+        check(bls::railing(L"0-Lighthouse", 'C', 1, green.location) == bls::kNoEdge, "only on that map");
     }
 
     // What the maps say.
