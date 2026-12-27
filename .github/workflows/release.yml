@@ -1,6 +1,7 @@
 name: release
 
-# A tag vX.Y.Z builds and tests the plugin and attaches the zip to a GitHub release. The tag's message is the text.
+# A tag vX.Y.Z builds and tests the plugin and attaches the zip to a GitHub release. The tag's message, after
+# its title, is the text.
 
 on:
   push:
@@ -29,5 +30,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git tag -l --format='%(contents:subject)%0a%0a%(contents:body)' "$GITHUB_REF_NAME" > notes.md
+          git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME" > notes.md
           gh release create "$GITHUB_REF_NAME" "build/BioshockLuggageSize-${GITHUB_REF_NAME#v}.zip" --title "$GITHUB_REF_NAME" --notes-file notes.md
