@@ -60,7 +60,7 @@ using ActivateFn = void(__thiscall*)(uint8_t* actor, int activate);
 using HashFn = void(__thiscall*)(void* hash, uint8_t* actor);
 
 uint8_t* g_base = nullptr;
-float g_scale = 0.5f;
+float g_scale = 0.7f;
 std::vector<uint8_t*> g_toWake; // changed, waiting for their bodies
 wchar_t g_log[MAX_PATH];
 

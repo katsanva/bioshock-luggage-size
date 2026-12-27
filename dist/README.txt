@@ -1,7 +1,7 @@
 BioshockLuggageSize
 ===================
 
-Brings the oversized suitcases of BioShock Remastered down to life size. The game places most of them
+Brings the oversized suitcases of BioShock Remastered down to a believable size. The game places most of them
 about twice as large as real ones, which stands out in VR. The plugin works with and without a VR mod.
 
 Suitcases stay where the game put them: on the floor, on each other, against the wall they lean on.
@@ -27,7 +27,7 @@ It works in new games and in existing saves.
 
 Size
 ----
-Scale in BioshockLuggageSize.ini, 0.5 by default. A new value applies the next time you start the game and
+Scale in BioshockLuggageSize.ini, 0.7 by default. A new value applies the next time you start the game and
 load a save or enter a level, also to suitcases that a save stored at another size. 1.0 is the game's own
 size.
 

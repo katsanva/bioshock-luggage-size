@@ -1,13 +1,13 @@
 # BioshockLuggageSize
 
-An ASI plugin for BioShock Remastered that brings its oversized suitcases down to life size. It works on its own and
+An ASI plugin for BioShock Remastered that brings its oversized suitcases down to a believable size. It works on its own and
 beside the BioShock VR mod. Player instructions are in [dist/README.txt](dist/README.txt).
 
 ## What it changes
 
 The levels place the suitcase meshes (`debris_luggageA` to `E`, `suitcaseopen`, `suitcaseclosed`) mostly at
 `DrawScale` 1.0. At 100 units to the metre the largest is 1.66 m long, about twice a real one. The plugin lowers every
-movable suitcase above the scale in its ini to that scale, 0.5 by default. Copies the levels already made smaller, steamer
+movable suitcase above the scale in its ini to that scale, 0.7 by default. Copies the levels already made smaller, steamer
 trunks (1.09 m tall) and briefcases (0.56 m wide) keep their size. So do six suitcases that cannot shrink: three are
 fixed scenery (two in a pile of rubble in `4-Recreation`, one in `ChallengeRoomElectric`), and three in `6-Slums` cover
 gaps in the floor and would fall through them.
