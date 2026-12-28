@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-set(BLS_VERSION "0.2.0" CACHE STRING "Plugin version, MAJOR.MINOR.PATCH")
+set(BLS_VERSION "0.3.0" CACHE STRING "Plugin version, MAJOR.MINOR.PATCH")
 if(NOT BLS_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
     message(FATAL_ERROR "BLS_VERSION must be MAJOR.MINOR.PATCH, got '${BLS_VERSION}'")
 endif()
