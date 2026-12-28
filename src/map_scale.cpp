@@ -13,7 +13,7 @@ struct Entry {
     float scale;
 };
 
-// Every movable suitcase that its map does not leave at 1.0.
+// Every movable suitcase and Gene Bank that its map does not leave at 1.0.
 constexpr Entry kScales[] = {
     {L"1-Welcome", 'C', 3, 0.3f}, {L"1-Welcome", 'C', 4, 0.5f}, {L"1-Welcome", 'D', 3, 0.7f},
     {L"1-Welcome", 'D', 7, 0.7f}, {L"1-Welcome", 'E', 4, 0.8f}, {L"1-Welcome", 'c', 1, 0.8f},
@@ -33,7 +33,7 @@ constexpr Entry kScales[] = {
     {L"6-Slums", 'D', 18, 0.7f}, {L"6-Slums", 'D', 19, 0.8f}, {L"6-Slums", 'D', 20, 0.7f}, {L"6-Slums", 'E', 0, 0.8f},
     {L"6-Slums", 'E', 1, 0.5f}, {L"6-Slums", 'E', 2, 0.8f}, {L"6-Slums", 'E', 6, 0.9f}, {L"6-Slums", 'E', 7, 0.9f},
     {L"6-Slums", 'E', 9, 0.8f}, {L"6-Slums", 'c', 0, 0.6f}, {L"7-Gauntlet", 'C', 0, 0.8f},
-    {L"7-Gauntlet", 'C', 1, 0.8f}, {L"7-Gauntlet", 'C', 2, 0.8f},
+    {L"7-Gauntlet", 'C', 1, 0.8f}, {L"7-Gauntlet", 'C', 2, 0.8f}, {L"ChallengeRoomCombat", kGeneBank, 1, 0.8f},
 };
 
 constexpr Entry kOverGaps[] = {{L"6-Slums", 'C', 14, 0}, {L"6-Slums", 'C', 16, 0}, {L"6-Slums", 'D', 0, 0}};

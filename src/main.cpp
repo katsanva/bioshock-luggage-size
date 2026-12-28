@@ -1,5 +1,5 @@
-// Resizes BioShock Remastered's oversized suitcases as a level or a saved game starts, before their physics bodies exist,
-// so the engine builds each body in the new size. Nothing on disk changes.
+// Resizes BioShock Remastered's oversized suitcases and Gene Banks as a level or a saved game starts, before their
+// physics bodies exist, so the engine builds each body in the new size. Nothing on disk changes.
 #include "map_scale.h"
 #include "placement.h"
 
@@ -24,6 +24,8 @@ constexpr uint32_t kSizeOfImage = 0x01B94000;
 // that can move.
 constexpr uint32_t kInitSlotRva = 0x1110130 + 0x234;
 constexpr uint32_t kInitRva = 0x6C3070;
+constexpr uint32_t kGeneBankInitSlotRva = 0x1112738 + 0x234; // the same virtual, for the Gene Bank
+constexpr uint32_t kActorInitRva = 0x396A30;
 
 constexpr uint32_t kActivateRva = 0x529EC0; // wakes an actor's physics body
 constexpr uint32_t kNamesRva = 0x1897F14; // the engine's name table: an array of entries
@@ -60,7 +62,7 @@ using ActivateFn = void(__thiscall*)(uint8_t* actor, int activate);
 using HashFn = void(__thiscall*)(void* hash, uint8_t* actor);
 
 uint8_t* g_base = nullptr;
-float g_scale = 0.7f, g_maskScale = 0.8f;
+float g_scale = 0.7f, g_maskScale = 0.8f, g_geneBankScale = 0.8f;
 std::vector<uint8_t*> g_toWake; // changed, waiting for their bodies
 wchar_t g_log[MAX_PATH];
 
@@ -178,18 +180,46 @@ uint8_t __fastcall initBody(uint8_t* actor, void*) {
     return result;
 }
 
+uint8_t __fastcall initGeneBank(uint8_t* actor, void*) {
+    uint8_t* level = at<uint8_t*>(actor, kActorLevel);
+    uint8_t* mesh = at<uint8_t*>(actor, kActorStaticMesh);
+    uint8_t* package = level ? at<uint8_t*>(level, kObjectOuter) : nullptr;
+    if (package && mesh) {
+        const int number = at<int32_t>(actor, kObjectName + 4) - 1;
+        const float scale = std::fmin(bls::mapScale(nameOf(package), bls::kGeneBank, number), g_geneBankScale);
+        if (wrongScale(actor, scale)) {
+            const bls::Case machine{at<bls::Vec>(actor, kActorLocation), at<bls::Rot>(actor, kActorRotation),
+                                    at<float>(actor, kActorDrawScale), scale, at<bls::Vec>(mesh, kMeshBox),
+                                    at<bls::Vec>(mesh, kMeshBox + sizeof(bls::Vec))};
+            place(level, actor, bls::resizeOnWall(machine));
+            log("a Gene Bank changed\r\n");
+        }
+    }
+    return reinterpret_cast<InitFn>(g_base + kActorInitRva)(actor);
+}
+
+bool isOriginal(uint32_t slot, uint32_t original) { return at<uint8_t*>(g_base, slot) == g_base + original; }
+
+bool hook(uint32_t slot, void* function) {
+    void*& entry = at<void*>(g_base, slot);
+    DWORD old = 0;
+    if (!VirtualProtect(&entry, sizeof entry, PAGE_READWRITE, &old)) return false;
+    entry = function;
+    VirtualProtect(&entry, sizeof entry, old, &old);
+    return true;
+}
+
 const char* install() {
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(g_base);
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(g_base + dos->e_lfanew);
     if (nt->FileHeader.TimeDateStamp != kTimeDateStamp || nt->OptionalHeader.SizeOfImage != kSizeOfImage)
         return "not the Steam Legacy Edition build of 2026-12-11 - left alone";
 
-    void*& entry = at<void*>(g_base, kInitSlotRva);
-    if (entry != g_base + kInitRva) return "another mod is in the way - left alone";
-    DWORD old = 0;
-    if (!VirtualProtect(&entry, sizeof entry, PAGE_READWRITE, &old)) return "could not patch the game";
-    entry = reinterpret_cast<void*>(&initBody);
-    VirtualProtect(&entry, sizeof entry, old, &old);
+    if (!isOriginal(kInitSlotRva, kInitRva) || !isOriginal(kGeneBankInitSlotRva, kActorInitRva))
+        return "another mod is in the way - left alone";
+    if (!hook(kInitSlotRva, reinterpret_cast<void*>(&initBody)) ||
+        !hook(kGeneBankInitSlotRva, reinterpret_cast<void*>(&initGeneBank)))
+        return "could not patch the game";
     return "ready";
 }
 
@@ -219,10 +249,11 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID) {
         if (besidePlugin(instance, L".ini", ini)) {
             readScale(ini, L"Suitcases", 1.0f, g_scale);
             readScale(ini, L"Masks", 1.25f, g_maskScale);
+            readScale(ini, L"GeneBanks", 1.0f, g_geneBankScale);
         }
         char line[160];
-        std::snprintf(line, sizeof line, "BioshockLuggageSize %s, suitcases %.2f, masks %.2f: %s\r\n", BLS_VERSION,
-                      g_scale, g_maskScale, install());
+        std::snprintf(line, sizeof line, "BioshockLuggageSize %s, suitcases %.2f, masks %.2f, Gene Banks %.2f: %s\r\n",
+                      BLS_VERSION, g_scale, g_maskScale, g_geneBankScale, install());
         log(line, CREATE_ALWAYS);
     }
     return TRUE;

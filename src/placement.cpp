@@ -146,4 +146,12 @@ std::vector<Placed> resize(const std::vector<Case>& cases) {
     return placed;
 }
 
+Placed resizeOnWall(const Case& machine) {
+    const Vec held{(machine.boxMin.x + machine.boxMax.x) * 0.5f, machine.boxMax.y, machine.boxMin.z};
+    Case placed = machine;
+    placed.scale = machine.target;
+    placed.location = machine.location + toWorld(machine, held) - toWorld(placed, held);
+    return {placed.location, placed.scale};
+}
+
 } // namespace bls

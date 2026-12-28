@@ -1,8 +1,8 @@
 # Believable Suitcase Size
 
 `BioshockLuggageSize.asi` is an ASI plugin for BioShock Remastered that brings its oversized suitcases down to a
-believable size, and the loose party masks of the Kashmir Restaurant with them. It works on its own and beside the
-BioShock VR mod. Player instructions are in
+believable size, and the loose party masks of the Kashmir Restaurant and the Gene Banks with them. It works on its own
+and beside the BioShock VR mod. Player instructions are in
 [dist/README.txt](dist/README.txt).
 
 ## What it changes
@@ -40,6 +40,13 @@ The Kashmir Restaurant in `1-Welcome` has eight loose party masks (`dyn_weldingm
 wear the same meshes at 1.0. Their eye holes are 10 to 11 cm apart, against about 6 cm on a face. `Scale` under
 `[Masks]` sets their size, 0.8 by default. The masks hung up in other levels are decoration and are left alone.
 
+## Gene Banks
+
+The Gene Bank (`plasmid_equip_machine`) is 1.6 m wide and 2.4 m tall. `Scale` under `[GeneBanks]` sets its size, 0.8 by
+default, which is what `ChallengeRoomCombat` gives its own. The machine keeps its back on the wall and its lower edge at
+the same height. The plugin does this in the same virtual function, replaced for `PlasmidEquipStation` too. The menu
+keeps its size, and so does the shadow that some levels have baked into the wall around the machine.
+
 ## Build
 
 Windows, Visual Studio 2022 and CMake 3.20 or newer:
@@ -63,6 +70,10 @@ have not been looked at.
 
 The masks at scale 0.8, only in a simulated headset: all eight come to rest in place on a fresh level and on existing
 saves, stay there when saved and loaded again, and return to 1.25 when the ini says so.
+
+The Gene Banks at scale 0.8 were judged in a real headset. In a simulated one, each hangs on its wall in every story
+level. In `2-Fisheries` the machine opens its menu, shrinks on an existing save, stays the same when saved and loaded
+again, and returns to 1.0 when the ini says so.
 
 ## Releases
 

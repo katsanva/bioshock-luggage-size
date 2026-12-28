@@ -40,4 +40,7 @@ Vec toWorld(const Case& c, Vec local);
 // it. A case that belongs against a railing moves up to it, and what lies on top of it follows.
 std::vector<Placed> resize(const std::vector<Case>& cases);
 
+// A machine at its target scale. Its back, the far y of its box, stays on the wall and its lower edge stays as high.
+Placed resizeOnWall(const Case& machine);
+
 } // namespace bls

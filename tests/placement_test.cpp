@@ -81,6 +81,24 @@ int main() {
         check(near(small.location.x, green.location.x) && near(small.location.y, green.location.y), "it stays put");
     }
 
+    // A Gene Bank in Neptune's Bounty, its back to a wall on the far x side: it keeps the wall and its lower edge.
+    {
+        const Case bank{{-2424.3f, -6994.3f, -596}, {0, -kQuarter, 0}, 1, 0.8f, {-79.1f, -54.3f, -103.1f},
+                        {79.6f, 8, 134}};
+        const Case small = after(bank, bls::resizeOnWall(bank));
+        const Vec back{0.25f, 8, 0};
+        check(small.scale == 0.8f, "the machine takes the target scale");
+        check(near(toWorld(small, back).x, toWorld(bank, back).x), "its back stays on the wall");
+        check(near(toWorld(small, back).y, toWorld(bank, back).y), "it stays centred");
+        check(near(bottom(small), bottom(bank)), "its lower edge stays as high");
+        Case again = small;
+        again.target = 1;
+        const Placed full = bls::resizeOnWall(again);
+        check(near(full.location.x, bank.location.x) && near(full.location.y, bank.location.y) &&
+                  near(full.location.z, bank.location.z),
+              "back at full size it is where the map has it");
+    }
+
     // The stack by the first Vita-Chamber: the plaid case lies on the green one.
     {
         const Case green{{2736.7f, -7140, -734}, {0, -26623, 0}, 1, 1, kGreenMin, kGreenMax};

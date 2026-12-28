@@ -4,11 +4,12 @@
 
 namespace bls {
 
-constexpr char kMask = 'm'; // a loose party mask, whichever animal
+constexpr char kMask = 'm';     // a loose party mask, whichever animal
+constexpr char kGeneBank = 'g'; // a Gene Bank on its wall
 
-// The scale a map gives one of its movable suitcases, whatever a saved game says now. `map` is the map's name, `mesh`
-// the last letter of a debris_luggage mesh ('A' to 'E'), 'o' for suitcaseopen, 'c' for suitcaseclosed or kMask, and
-// `number` the one at the end of the actor's name.
+// The scale a map gives one of its movable suitcases, masks or Gene Banks, whatever a saved game says now. `map` is the
+// map's name, `mesh` the last letter of a debris_luggage mesh ('A' to 'E'), 'o' for suitcaseopen, 'c' for
+// suitcaseclosed, kMask or kGeneBank, and `number` the one at the end of the actor's name.
 float mapScale(const wchar_t* map, char mesh, int number);
 
 // Whether the case covers a gap in the floor: smaller than the map made it, it falls through and out of the level.
